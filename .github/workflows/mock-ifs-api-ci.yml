@@ -1,0 +1,41 @@
+name: Mock IFS API — CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'mock-ifs-api/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'mock-ifs-api/**'
+
+jobs:
+  test:
+    name: Run tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        working-directory: mock-ifs-api
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        working-directory: mock-ifs-api
+        run: python -m pytest tests/ -v --tb=short
+
+      - name: Verify API starts cleanly
+        working-directory: mock-ifs-api
+        run: |
+          uvicorn app.main:app --host 0.0.0.0 --port 8001 &
+          sleep 3
+          curl -f http://localhost:8001/health || exit 1
+          echo "API health check passed"
